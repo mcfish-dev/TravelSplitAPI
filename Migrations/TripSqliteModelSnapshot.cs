@@ -17,6 +17,23 @@ namespace TravelSplitAPI.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "8.0.33");
 
+            modelBuilder.Entity("TravelSplitAPI.Models.Participant", b =>
+                {
+                    b.Property<int>("TripId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("TripId", "Id");
+
+                    b.ToTable("Participants");
+                });
+
             modelBuilder.Entity("TravelSplitAPI.Models.Trip", b =>
                 {
                     b.Property<int>("Id")
@@ -58,6 +75,15 @@ namespace TravelSplitAPI.Migrations
                             Name = "台南美食之旅",
                             StartDate = new DateTime(2026, 12, 5, 0, 0, 0, 0, DateTimeKind.Unspecified)
                         });
+                });
+
+            modelBuilder.Entity("TravelSplitAPI.Models.Participant", b =>
+                {
+                    b.HasOne("TravelSplitAPI.Models.Trip", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

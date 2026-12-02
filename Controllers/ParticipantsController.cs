@@ -55,9 +55,10 @@ namespace TravelSplitAPI.Controllers
                 });
             }
 
-            var participants = Participants
+            // 從 SQLite 查詢這趟旅程的旅伴。
+            var participants = await _db.Participants
                 .Where(p => p.TripId == tripId)
-                .ToList();
+                .ToListAsync();
 
             return Ok(participants);
         }
@@ -67,6 +68,10 @@ namespace TravelSplitAPI.Controllers
             int tripId,
             [FromBody] Participant participant)
         {
+            // 把查詢編號與新增資料放在同一個交易中處理
+            await using var transaction =
+                await _db.Database.BeginTransactionAsync();
+
             if (!await _db.Trips.AnyAsync(t => t.Id == tripId))
             {
                 return NotFound(new
@@ -83,15 +88,24 @@ namespace TravelSplitAPI.Controllers
                 });
             }
 
-            // 只看這趟旅程的旅伴，從該旅程的最大編號加 1。
-            participant.Id = Participants
-                .Where(p => p.TripId == tripId)
-                .Select(p => p.Id)
-                .DefaultIfEmpty(0)
-                .Max() + 1;
+            // 從資料庫查詢這趟旅程目前最大的旅伴編號
+            var maxId = await _db.Participants
+                .Where (p => p.TripId == tripId)
+                .Select(p => (int?)p.Id)
+                .MaxAsync();
 
+            // 沒有旅伴時從 1 開始，否則使用最大編號 +1。
+            participant.Id = (maxId ?? 0) + 1;
+
+            // 所屬旅程以網址傳入的編號為準。
             participant.TripId = tripId;
-            Participants.Add(participant);
+
+            // 標記為待新增，再寫入資料庫。
+            _db.Participants.Add(participant);
+            await _db.SaveChangesAsync();
+
+            // 確認這次交易完成。
+            await transaction.CommitAsync();
 
             return CreatedAtAction(
                 nameof(GetParticipant),
@@ -111,6 +125,7 @@ namespace TravelSplitAPI.Controllers
                 });
             }
 
+            // 同時比對旅程編號與旅伴編號。
             var participant = Participants.FirstOrDefault(
                 p => p.TripId == tripId && p.Id == id);
 
@@ -139,7 +154,8 @@ namespace TravelSplitAPI.Controllers
                 });
             }
 
-            var participant = Participants.FirstOrDefault(
+            // 從 SQLite 找出這趟旅程中的指定旅伴。
+            var participant = await _db.Participants.FirstOrDefaultAsync(
                 p => p.TripId == tripId && p.Id == id);
 
             if (participant == null)
@@ -160,6 +176,9 @@ namespace TravelSplitAPI.Controllers
 
             participant.Name = updatedParticipant.Name;
 
+            // 將變更寫入 SQLite
+            await _db.SaveChangesAsync();
+
             return NoContent();
         }
 
@@ -174,7 +193,8 @@ namespace TravelSplitAPI.Controllers
                 });
             }
 
-            var participant = Participants.FirstOrDefault(
+            // 同時比對旅程編號與旅伴編號。
+            var participant = await _db.Participants.FirstOrDefaultAsync(
                 p => p.TripId == tripId && p.Id == id);
 
             if (participant == null)
@@ -185,7 +205,11 @@ namespace TravelSplitAPI.Controllers
                 });
             }
 
-            Participants.Remove(participant);
+            // 標記為待刪除。
+            _db.Participants.Remove(participant);
+
+            // 實際從 SQLite 刪除。
+            await _db.SaveChangesAsync();
 
             return NoContent();
         }
