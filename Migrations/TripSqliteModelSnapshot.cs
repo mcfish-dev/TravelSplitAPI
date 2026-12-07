@@ -17,6 +17,32 @@ namespace TravelSplitAPI.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "8.0.33");
 
+            modelBuilder.Entity("TravelSplitAPI.Models.Expense", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PaidByParticipantId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TripId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TripId", "PaidByParticipantId");
+
+                    b.ToTable("Expenses");
+                });
+
             modelBuilder.Entity("TravelSplitAPI.Models.Participant", b =>
                 {
                     b.Property<int>("TripId")
@@ -75,6 +101,15 @@ namespace TravelSplitAPI.Migrations
                             Name = "台南美食之旅",
                             StartDate = new DateTime(2026, 12, 5, 0, 0, 0, 0, DateTimeKind.Unspecified)
                         });
+                });
+
+            modelBuilder.Entity("TravelSplitAPI.Models.Expense", b =>
+                {
+                    b.HasOne("TravelSplitAPI.Models.Participant", null)
+                        .WithMany()
+                        .HasForeignKey("TripId", "PaidByParticipantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("TravelSplitAPI.Models.Participant", b =>

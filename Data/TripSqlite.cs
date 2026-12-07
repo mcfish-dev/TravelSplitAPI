@@ -10,16 +10,26 @@ namespace TravelSplitAPI.Data
         {
         }
 
+        #region 資料表操作入口
+
         public DbSet<Trip> Trips => Set<Trip>();
 
         // 新增：提供讀寫旅伴資料的入口。
         public DbSet<Participant> Participants => Set<Participant>();
+
+        // 提供讀寫支出資料的入口
+        
+        public DbSet<Expense> Expenses => Set<Expense>();
+
+        #endregion
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.Entity<Trip>().HasData(TripStore.Trips);
+
+            #region 旅伴設定
 
             // 新增：旅程編號與旅伴編號共同組成主鍵。
             modelBuilder.Entity<Participant>()
@@ -37,6 +47,28 @@ namespace TravelSplitAPI.Data
                 .WithMany()
                 .HasForeignKey(p => p.TripId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            #endregion
+
+            #region 支出設定
+
+            // 支出使用 Id 作為主鍵。
+            modelBuilder.Entity<Expense>()
+                .HasKey(e => e.Id);
+
+            //付款人必須是同一趟旅程的旅伴
+            modelBuilder.Entity<Expense>()
+                .HasOne<Participant>()
+                .WithMany()
+                .HasForeignKey(e => new
+                {
+                    e.TripId,
+                    e.PaidByParticipantId
+                })
+                .OnDelete(DeleteBehavior.Restrict);
+
+            #endregion
+
         }
     }
 }
